@@ -14,7 +14,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-       uses: actions/checkout@v7 
+        uses: actions/checkout@v7
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -23,18 +23,21 @@ jobs:
           java-version: '17'
 
       - name: Extract project
+        shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install -y unzip
           unzip -q YouTubeArabicTranslator_Phase1.zip -d project
-          PROJECT_DIR=$(find project -name settings.gradle.kts -print -quit | xargs dirname)
-          if [ -z "$PROJECT_DIR" ]; then
+          SETTINGS_FILE=$(find project -name settings.gradle.kts -print -quit)
+          if [ -z "$SETTINGS_FILE" ]; then
             echo "Project files not found"
             exit 1
           fi
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build APK
+        shell: bash
         run: |
           cd "$PROJECT_DIR"
           chmod +x gradlew
