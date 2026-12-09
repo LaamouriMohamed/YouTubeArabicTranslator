@@ -2,14 +2,15 @@
 name: Build Android APK
 
 on:
-  workflow_dispatch:
   push:
     paths:
       - 'YouTubeArabicTranslator_Phase1.zip'
       - '.github/workflows/main.yml'
+  workflow_dispatch:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -28,12 +29,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y unzip
           unzip -q YouTubeArabicTranslator_Phase1.zip -d project
-          SETTINGS_FILE=$(find project -name settings.gradle.kts -print -quit)
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "Project files not found"
+
+          GRADLEW_FILE=$(find project -type f -name gradlew -print -quit)
+
+          if [ -z "$GRADLEW_FILE" ]; then
+            echo "gradlew file not found in ZIP"
+            find project -maxdepth 5 -type f
             exit 1
           fi
-          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+
+          PROJECT_DIR=$(dirname "$GRADLEW_FILE")
+          echo "Project directory: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build APK
@@ -42,12 +48,11 @@ jobs:
           cd "$PROJECT_DIR"
           chmod +x gradlew
           ./gradlew assembleDebug
-          mkdir -p "$GITHUB_WORKSPACE/apk"
-          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/apk/"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: YouTubeArabicTranslator-APK
-          path: apk/*.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
           
